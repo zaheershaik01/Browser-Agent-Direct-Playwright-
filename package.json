@@ -1,0 +1,22 @@
+{
+  "name": "browser-assistant",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "A browser assistant for reading websites, reading documents and searching the NMC college and course catalogue.",
+  "scripts": {
+    "start": "node src/agent.mjs",
+    "models": "node src/agent.mjs --list-models",
+    "ocr": "node src/ocr-pdf.mjs",
+    "install-browser": "playwright install chromium",
+    "search": "node src/college-search.mjs",
+    "search:show": "node src/college-search.mjs --show"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "@napi-rs/canvas": "^0.1.100",
+    "dotenv": "^16.4.7",
+    "playwright": "^1.57.0",
+    "pdfjs-dist": "^5.4.449"
+  }
+}
