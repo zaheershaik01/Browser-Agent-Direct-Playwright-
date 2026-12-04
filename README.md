@@ -1,67 +1,168 @@
-# Browser assistant: simple project guide
+# Browser-Agent Direct Playwright
 
-This folder uses Direct Playwright. It has three features: website browsing, document reading (Chandra OCR), and the NMC College and Course Search.
+A JavaScript project that uses Playwright and an AI model to interact with websites, read documents, and search the National Medical Commission (NMC) College and Course Catalogue.
 
-## Files
+## What This Project Does
 
-| File in src/ | Job |
+This project provides three main features:
+
+1. **Website browsing** — gives an AI model a task, such as reading or navigating a website.
+2. **PDF and document reading** — downloads a document and extracts readable text or converts scanned pages into text.
+3. **NMC college and course search** — fills the NMC website's search filters, collects the results, and saves them as JSON and CSV files.
+
+The project makes repetitive browser tasks easier. Instead of manually opening every page and copying every table row, Playwright controls the browser to perform the work.
+
+## How It Works
+
+A typical browser task follows these steps:
+
+1. The user enters a task or search filters.
+2. The AI model interprets the request.
+3. Playwright opens Chromium and controls the website.
+4. The program navigates pages, fills fields, clicks buttons, or reads text.
+5. The results are displayed in the terminal and saved when applicable.
+
+The project uses:
+
+- **JavaScript** for the application logic.
+- **Node.js** to run the scripts.
+- **Playwright** to open and control Chromium.
+- **An AI model API** to interpret user tasks and document questions.
+- **PDF.js** to extract text from PDFs.
+- **Canvas support** to process scanned document images.
+
+## Project Structure
+
+| File or folder | Purpose |
 | --- | --- |
-| agent.mjs | General browsing: ask the model for a browser action, check it, run it, and read the result. |
-| safety.mjs | Check the browsing agent's requested tools and addresses. |
-| nauip.mjs | Connect to the AI service and handle model responses/retries. |
-| ocr-pdf.mjs | Read document options, optionally ask a question, and save reports. |
-| ocr.mjs | Read PDF text directly; use the image reader for scanned pages. |
-| college-search.mjs | Collect search filters, ask for anything missing, fill https://nmc.org.in/information-desk-college-and-course-search, click View Results, fetch all result rows, print and save them. |
+| `src/agent.mjs` | Runs general browser and website tasks. |
+| `src/safety.mjs` | Checks browser actions and addresses for unsafe behaviour. |
+| `src/nauip.mjs` | Connects to the configured AI service and manages responses. |
+| `src/college-search.mjs` | Searches the NMC college and course catalogue. |
+| `src/ocr-pdf.mjs` | Downloads PDFs and asks the AI model questions about documents. |
+| `src/ocr.mjs` | Extracts text from PDFs and supports image-based OCR. |
+| `search.example.json` | Example JSON file containing search filters. |
 
-`search.example.json` is a sample filter file. Copy it to `search.json` (kept out of Git) and edit it.
+## Requirements
 
-## College and Course Search
+You need:
 
-The page has six filters. The agent needs an answer for **every one** of them; "all" is a valid answer.
+- Node.js
+- npm
+- An internet connection
+- Playwright Chromium
+- An API key or other configuration required by the AI model service
 
-| Filter | What you give | Notes |
-| --- | --- | --- |
-| Course Name | e.g. `MBBS`, `M.D. Anaesthesiology` | 134 courses, read live from the page |
-| Year | e.g. `2026-27` | 2014-15 to 2027-28 |
-| State | e.g. `Andhra Pradesh` | |
-| Management | `all`, `government`/`govt`, `private`/`pvt` | |
-| University | e.g. `NTR`, or `all` | List is narrowed by the chosen state |
-| College Name | e.g. `RVS`, or `all` | List is narrowed by state and university |
+## Setup
 
-You do **not** need to supply the full option lists. The agent reads the real dropdown options from the website each run. Partial names work; if a name matches several options, the agent shows a numbered list and asks you to pick. If something is missing or not found, it asks (or, with `--no-prompt`, stops and lists what is missing).
+Install project dependencies:
 
-Flow: your filters -> check against live options -> ask for missing/unclear ones -> fill page (state reloads university/college lists) -> confirm -> View Results -> fetch every page of results -> show table -> save JSON, CSV and screenshot in `artifacts/`.
+```bash
+npm ci
+```
 
-The page has no CAPTCHA and the agent only reads; nothing is submitted to NMC.
+Install Chromium for Playwright:
 
-### Headless vs visible
+```bash
+npm run install-browser
+```
 
-- `npm run search` runs headless and sets dropdowns through the page's own code (fast).
-- `npm run search:show` (same as `--show`, `--headed` or `--allow-actions`) opens a maximised Chromium window and does every step with real clicks and typing. If a dropdown can't be clicked, it falls back to the headless method for that field and tells you.
-- After the results appear in visible mode, the terminal offers:
-  - `n`: start a new search (the agent asks for the filters again),
-  - `r`: you changed filters in the browser yourself; the agent clicks View Results, fetches every row and saves them,
-  - Enter: finish and close the browser.
-- With `--no-prompt --show`, the window stays open until you close it.
+Create a `.env` file if the repository does not already provide one, and enter the required AI service configuration.
 
-## Main commands
+## Important Commands
 
-| Command | Purpose |
-| --- | --- |
-| npm run search | Ask for every filter, then search. |
-| npm run search -- --course MBBS --year 2026-27 --state "Andhra Pradesh" --management private --university all --college all | Search with everything given; no questions. |
-| npm run search -- --data search.json | Use a saved filter file; missing keys are asked. |
-| npm run search -- --ask "private MBBS colleges in Andhra Pradesh" | The AI model reads your sentence; the agent asks for what it left out. |
-| npm run search:show | Visible browser: the agent opens each dropdown, types, picks the option, ticks Management and clicks View Results on screen. The window stays open afterwards. |
-| npm run search:show -- --course MBBS --state andhra | Visible mode with some filters given; it asks for the rest. |
-| npm run search:show -- --slow 400 | Slower on-screen actions (milliseconds; default 150). |
-| npm run search -- --max-rows 5000 | Fetch more rows (default 1000). |
-| npm run search -- --help | Show all search options. |
-| npm start -- "YOUR TASK" | Browse/read a website. |
-| npm run models | List model names from your configured service. |
-| npm run ocr -- "PDF_URL" | Extract a supported document. |
-| npm run ocr -- --ask "Summarise this document" "PDF_URL" | Extract it and request a summary. |
-| npm run install-browser | Install Playwright's Chromium if needed. |
-| npm ci | Restore dependency versions from the lockfile. |
+### Search for colleges and courses
 
-Note: when a Year is selected, the NMC site itself returns no seat/recognition values, so those columns are blank.
+Run an interactive NMC search:
+
+```bash
+npm run search
+```
+
+The program asks for the course, year, state, management type, university, and college name.
+
+### Run a search with filters
+
+```bash
+npm run search -- --course MBBS --year 2026-27 --state "Andhra Pradesh" --management private --university all --college all
+```
+
+### Search using a JSON file
+
+```bash
+npm run search -- --data search.json
+```
+
+Use `search.example.json` as a guide for creating `search.json`.
+
+### Watch the browser work
+
+```bash
+npm run search:show
+```
+
+This opens a visible Chromium window so you can observe the automation.
+
+### Read a PDF
+
+```bash
+npm run ocr -- "PDF_URL"
+```
+
+### Ask a question about a PDF
+
+```bash
+npm run ocr -- --ask "Summarise this document" "PDF_URL"
+```
+
+### Browse or complete a general website task
+
+```bash
+npm start -- "DESCRIBE THE TASK"
+```
+
+Example:
+
+```bash
+npm start -- "Open the homepage and find the latest news headlines"
+```
+
+## How the NMC Search Works
+
+The NMC College and Course Search tool follows a clear process:
+
+1. Collect all required search values.
+2. Read the current options directly from the NMC website.
+3. Match partial names with valid website options.
+4. Fill the course, year, state, management, university, and college fields.
+5. Click **View Results**.
+6. Read every available result page.
+7. Save the complete results to JSON and CSV files.
+
+The tool only reads and searches the website. It does not submit applications or change records on the NMC website.
+
+## Search Results
+
+The search output is saved in the project directory. Depending on the selected options, results may include:
+
+- College name
+- State
+- University
+- Course
+- Management type
+- Seat and recognition values when provided by the NMC website
+
+When a year is selected, the NMC website may leave some recognition or seat-related values blank.
+
+## Beginner Notes
+
+- Run commands from the project directory, where `package.json` is located.
+- Put quotation marks around values containing spaces, such as `"Andhra Pradesh"`.
+- The AI model may ask follow-up questions if a search value is missing or unclear.
+- Partial names are supported in many filters, but the final value must match an option from the live website.
+- Visible browser mode is useful for understanding what the automation is doing.
+- The first setup may take time because Playwright downloads Chromium and npm downloads dependencies.
+
+## Output and Safety
+
+Browser tasks are performed locally through Playwright. The safety module checks dangerous operations and restricts unsafe websites or tools. Do not enter private credentials or sensitive information into prompts or configuration files.
