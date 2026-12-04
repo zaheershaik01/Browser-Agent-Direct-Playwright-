@@ -49,7 +49,6 @@ You need:
 
 - Node.js
 - npm
-- An internet connection
 - Playwright Chromium
 - An API key or other configuration required by the AI model service
 
