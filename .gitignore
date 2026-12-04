@@ -1,0 +1,7 @@
+node_modules/
+artifacts/
+.playwright-mcp/
+playwright-mcp-output/
+npm-debug.log*
+.env
+search.json
